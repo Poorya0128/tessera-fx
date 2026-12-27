@@ -23,7 +23,7 @@ from .venue import Refused, Venue
 
 log = logging.getLogger("tessera")
 
-MAX_LEVERAGE = 15.0  # opening margin is 5%; at 15x a 1.7% move against the position is still short of it
+MAX_LEVERAGE = 19.0  # opening margin is 5%, so 20x is the limit; liquidation starts at 2%, a 3.3% move away
 COST = 0.6e-4  # one way: 0.2 bp commission plus half the spread and depth walked
 RISK_FREE = 0.0428 / 365
 HOLIDAY_VOL = 0.85  # late December against an ordinary month

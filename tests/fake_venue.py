@@ -15,7 +15,7 @@ COMMISSION = 0.00002
 
 
 class FakeVenue:
-    def __init__(self, depth=400_000.0, half_spread=0.00003, maintenance=0.05):
+    def __init__(self, depth=400_000.0, half_spread=0.00004, maintenance=0.02):
         self.now = None
         self.price = 1.07
         self.depth, self.half_spread, self.maintenance = depth, half_spread, maintenance

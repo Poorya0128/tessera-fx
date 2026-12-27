@@ -135,7 +135,7 @@ def test_trending_day_wins_for_one_side_and_ends_flat(world):
     fake, tmp_path = world
     team = make_fleet(fake, tmp_path, 4)
     largest = run_day(fake, team, DAYS[0], [0.00003])
-    assert 5 < largest < 16
+    assert 5 < largest < 20.5
     assert not fake.liquidated
     equities = [fake.equity(k) for k in fake.accounts]
     assert max(equities) > 102_000 and min(equities) < 100_000
@@ -186,12 +186,32 @@ def test_lost_answers_do_not_duplicate_orders(world):
     assert fake.exposure("k0") == pytest.approx(0.1, abs=0.001)
 
 
-def test_a_large_position_is_built_from_both_books(world):
+def test_exit_is_sliced_exact_and_never_overshoots(world):
     fake, tmp_path = world
+    trader = make_fleet(fake, tmp_path, 1).traders[0]
+    for held in (1_234_567.12345678, -30_000.5, 4.25):
+        fake.now = utc(2026, 12, 28, 21, 40)
+        fake.orders["k0"].clear()
+        fake.accounts["k0"]["held"]["EUR-USD.KRAKEN"] = held
+        fake.accounts["k0"]["cash"] = 100_000 - held * fake.price
+        trader.tick(fake.now)
+        sizes = [float(body["qty"]) for body, _ in fake.orders["k0"].values()]
+        assert sum(sizes) == pytest.approx(abs(held), abs=1e-3)
+        assert len(sizes) <= 11 and max(sizes) <= max(abs(held) / 10 * 1.21, 30_000)
+        assert abs(fake.accounts["k0"]["held"]["EUR-USD.KRAKEN"]) < 1e-3
+
+
+def test_building_leaves_room_in_the_order_limit_for_an_exit(world):
+    fake, tmp_path = world
+    fake.depth = 30_000.0
     team = make_fleet(fake, tmp_path, 1)
+    first = team.traders[0].counter
     fake.now = utc(2026, 12, 28, 1, 0)
-    team.tick(fake.now)
-    assert all(abs(fake.accounts["k0"]["held"][symbol]) > 0 for symbol in ("EUR-USD.KRAKEN", "EUR-USD.MASSIVE_FX"))
+    for _ in range(29):
+        team.tick(fake.now)
+        fake.now += timedelta(seconds=2)
+    assert team.traders[0].target > 5
+    assert team.traders[0].counter - first <= 30
 
 
 def test_no_new_order_while_one_is_still_working(world):

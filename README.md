@@ -23,11 +23,11 @@ Every agent has a branch (`agent-1`, `agent-2`, …) that differs only in `PREDI
 
 **Direction.** 34 momentum and reversal rules on nine pairs, 2024 to 2026, all lost money after costs. So direction is a coin fixed by the date. Agents are ranked by their score so far and take + − − + + − − +, so whichever way the dollar goes, one of the leaders gains.
 
-**Size.** `policy.py` works backwards from the last half hour of the race. For each combination of score so far, today's gain and time of day it finds the leverage, from 0 to 15, that gives the best chance of beating the best rival. In practice it presses until a day is good enough and then stops.
+**Size.** `policy.py` works backwards from the last half hour of the race. For each combination of score so far, today's gain and time of day it finds the leverage, from 0 to 19, that gives the best chance of beating the best rival. In practice it presses until a day is good enough and then stops.
 
 **Rivals.** `field.py` samples the best rival's final score, from the public leaderboard and the leverage stated in entry titles. It is refreshed each day.
 
-**Safety.** Positions are closed before each 17:00 cut, so there is no financing and no holiday gap. Risk is added only at half-hour steps but removed within seconds. Leverage stays below the 20x the venue's margin allows.
+**Safety.** Positions are closed before each 17:00 cut, so there is no financing and no holiday gap. Risk is added only at half-hour steps but removed within seconds. Leverage stays below the 20x the venue's margin allows. Exits are sent in slices, and part of the venue's 60 orders a minute is kept free for them.
 
 ## Tests
 
