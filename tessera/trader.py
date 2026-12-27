@@ -94,18 +94,18 @@ class Trader:
         return True
 
     def _add(self, side: str, dollars: float) -> bool:
-        """Fills from the first book until the venue's volume cap stops it, then from the next."""
+        """Takes the books in turn: the venue accepts an order over its volume cap and cancels the rest only later."""
         sent = 0
         books = list(SYMBOLS)
         while books and dollars >= 100 and sent < ORDERS_PER_TICK:
             size = min(dollars, self.equity * ORDER_SHARE)
             try:
-                self._send(books[0], side, notional=f"{size:.2f}")
+                self._send(books[sent % len(books)], side, notional=f"{size:.2f}")
             except Refused as refusal:
                 if refusal.status != 422:
                     raise
-                log.info("%s: %s refused, %s", self.handle, books[0], refusal.reason)
-                books.pop(0)
+                log.info("%s: %s refused, %s", self.handle, books[sent % len(books)], refusal.reason)
+                books.pop(sent % len(books))
                 continue
             dollars -= size
             sent += 1

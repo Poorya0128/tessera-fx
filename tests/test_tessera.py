@@ -186,6 +186,14 @@ def test_lost_answers_do_not_duplicate_orders(world):
     assert fake.exposure("k0") == pytest.approx(0.1, abs=0.001)
 
 
+def test_a_large_position_is_built_from_both_books(world):
+    fake, tmp_path = world
+    team = make_fleet(fake, tmp_path, 1)
+    fake.now = utc(2026, 12, 28, 1, 0)
+    team.tick(fake.now)
+    assert all(abs(fake.accounts["k0"]["held"][symbol]) > 0 for symbol in ("EUR-USD.KRAKEN", "EUR-USD.MASSIVE_FX"))
+
+
 def test_no_new_order_while_one_is_still_working(world):
     fake, tmp_path = world
     team = make_fleet(fake, tmp_path, 1)
