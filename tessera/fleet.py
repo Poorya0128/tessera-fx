@@ -24,11 +24,11 @@ from .venue import Refused, Venue
 log = logging.getLogger("tessera")
 
 MAX_LEVERAGE = 19.0  # opening margin is 5%, so 20x is the limit; liquidation starts at 2%, a 3.3% move away
-COST = 0.6e-4  # one way: 0.2 bp commission plus half the spread and depth walked
+COST = 0.9e-4  # one way, measured live: 0.2 bp commission, the rest spread
 RISK_FREE = 0.0428 / 365
 HOLIDAY_VOL = 0.85  # late December against an ordinary month
 TICK_SECONDS = 10
-KRAKEN = "https://api.kraken.com/0/public/OHLC?pair=EURUSD&interval=1440"
+KRAKEN = "https://api.kraken.com/0/public/OHLC?pair=AUDUSD&interval=1440"
 
 
 def directions(totals: list[float], day: date) -> list[int]:
@@ -41,7 +41,7 @@ def directions(totals: list[float], day: date) -> list[int]:
 
 
 def recent_volatility() -> float:
-    """Daily volatility of EUR/USD over the last 40 weekdays."""
+    """Daily volatility of AUD/USD over the last 40 weekdays."""
     with urlopen(Request(KRAKEN, headers={"User-Agent": "tessera-fx"}), timeout=30) as response:
         bars = next(iter(json.load(response)["result"].values()))
     closes = [float(bar[4]) for bar in bars if datetime.fromtimestamp(bar[0], timezone.utc).weekday() < 5]

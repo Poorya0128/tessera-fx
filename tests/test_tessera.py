@@ -181,7 +181,7 @@ def test_lost_answers_do_not_duplicate_orders(world):
     fake.now = utc(2026, 12, 28, 1, 0)
     client = Venue("k0", fake.url)
     fake.fail_next = 2
-    client.order(client_order_id="mf1.ab12cd34.1", symbol="EUR-USD.KRAKEN", asset_class="fx", side="buy", type="market", time_in_force="gtc", notional="10000.00")
+    client.order(client_order_id="mf1.ab12cd34.1", symbol="AUD-USD.KRAKEN", asset_class="fx", side="buy", type="market", time_in_force="gtc", notional="10000.00")
     assert len(fake.orders["k0"]) == 1
     assert fake.exposure("k0") == pytest.approx(0.1, abs=0.001)
 
@@ -192,13 +192,37 @@ def test_exit_is_sliced_exact_and_never_overshoots(world):
     for held in (1_234_567.12345678, -30_000.5, 4.25):
         fake.now = utc(2026, 12, 28, 21, 40)
         fake.orders["k0"].clear()
-        fake.accounts["k0"]["held"]["EUR-USD.KRAKEN"] = held
+        fake.accounts["k0"]["held"]["AUD-USD.KRAKEN"] = held
         fake.accounts["k0"]["cash"] = 100_000 - held * fake.price
         trader.tick(fake.now)
         sizes = [float(body["qty"]) for body, _ in fake.orders["k0"].values()]
         assert sum(sizes) == pytest.approx(abs(held), abs=1e-3)
         assert len(sizes) <= 11 and max(sizes) <= max(abs(held) / 10 * 1.21, 30_000)
-        assert abs(fake.accounts["k0"]["held"]["EUR-USD.KRAKEN"]) < 1e-3
+        assert abs(fake.accounts["k0"]["held"]["AUD-USD.KRAKEN"]) < 1e-3
+
+
+def test_refused_exit_is_tried_again_at_once(world):
+    fake, tmp_path = world
+    trader = make_fleet(fake, tmp_path, 1).traders[0]
+    fake.now = utc(2026, 12, 28, 21, 40)
+    fake.accounts["k0"]["held"]["AUD-USD.KRAKEN"] = 1_000_000.0
+    fake.accounts["k0"]["cash"] = 100_000 - 1_000_000 * fake.price
+    fake.refuse_next = 1
+    assert trader.tick(fake.now)
+    assert trader.tick(fake.now)
+    assert abs(fake.accounts["k0"]["held"]["AUD-USD.KRAKEN"]) < 1e-3
+
+
+def test_a_book_without_quotes_is_left_alone(world):
+    fake, tmp_path = world
+    fake.unquoted = {"AUD-USD.MASSIVE_FX"}
+    team = make_fleet(fake, tmp_path, 1)
+    fake.now = utc(2026, 12, 28, 1, 0)
+    for _ in range(3):
+        team.tick(fake.now)
+        fake.now += timedelta(seconds=2)
+    held = fake.accounts["k0"]["held"]
+    assert held["AUD-USD.MASSIVE_FX"] == 0 and abs(held["AUD-USD.KRAKEN"]) > 100_000
 
 
 def test_building_leaves_room_in_the_order_limit_for_an_exit(world):

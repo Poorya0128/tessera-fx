@@ -1,10 +1,10 @@
-"""Runs the real bot against the fake venue through past EUR/USD weeks laid onto the race calendar.
+"""Runs the real bot against the fake venue through past AUD/USD weeks laid onto the race calendar.
 
-python research/replay.py prices.json [agents] [weeks] [max leverage] [half spread] [calm]
+python research/replay.py prices.json [agents] [weeks] [max leverage] [half spread] [calm] [depth]
 
 calm scales the race week's moves, unknown to the bot: 0.7 is a quiet holiday week.
 
-prices.json: Yahoo chart JSON for EURUSD=X, 1h bars
+prices.json: Yahoo chart JSON for AUDUSD=X, 1h bars
 """
 
 import json
@@ -58,14 +58,14 @@ def history(path):
 
 
 def week(job):
-    moves, agents, seed, leverage, half_spread, calm = job
+    moves, agents, seed, leverage, half_spread, calm, depth = job
     fleet.MAX_LEVERAGE = leverage
     logging.disable(logging.CRITICAL)
     rng = np.random.default_rng(seed)
     field.read_board = lambda owner="": []
     volatility = float(np.std([m.sum() for m in moves[:-5]]))
     fleet.recent_volatility = lambda: volatility / fleet.HOLIDAY_VOL
-    fake = FakeVenue(half_spread=half_spread)
+    fake = FakeVenue(depth=depth, half_spread=half_spread)
     for i in range(agents):
         fake.open_account(f"k{i}")
     with tempfile.TemporaryDirectory() as folder:
@@ -95,17 +95,18 @@ if __name__ == "__main__":
     agents = int(sys.argv[2]) if len(sys.argv) > 2 else 8
     count = int(sys.argv[3]) if len(sys.argv) > 3 else 40
     leverage = float(sys.argv[4]) if len(sys.argv) > 4 else fleet.MAX_LEVERAGE
-    half_spread = float(sys.argv[5]) if len(sys.argv) > 5 else 0.00003
+    half_spread = float(sys.argv[5]) if len(sys.argv) > 5 else 0.00007
     calm = float(sys.argv[6]) if len(sys.argv) > 6 else 1.0
+    depth = float(sys.argv[7]) if len(sys.argv) > 7 else 150_000.0  # a minute, in each book
     starts = np.linspace(45, len(days) - 1, count).astype(int)
     with ProcessPoolExecutor(4) as pool:
-        rows = list(pool.map(week, [(days[s - 45 : s + 1], agents, int(s), leverage, half_spread, calm) for s in starts]))
+        rows = list(pool.map(week, [(days[s - 45 : s + 1], agents, int(s), leverage, half_spread, calm, depth) for s in starts]))
     best, single, liquidated, flat, orders = map(np.array, zip(*rows))
     rivals = np.array([mppm(t) for t in field.best_rival_totals([], 0, np.random.default_rng(1))])
     totals = field.best_rival_totals([], 0, np.random.default_rng(1))
     strong = np.array([mppm(t) for t in totals.reshape(-1, 4).min(1)])  # as if every rival ran four agents too
     win = lambda s: np.mean([(rivals < x).mean() for x in s])
-    print(f"{count} weeks, {agents} agents, leverage up to {leverage:g}x, half spread {half_spread * 1e4:g} bp, moves x{calm:g}")
+    print(f"{count} weeks, {agents} agents, leverage up to {leverage:g}x, half spread {half_spread * 1e4:g} bp, moves x{calm:g}, {depth:,.0f} a minute per book")
     print(f"best agent  score 10/50/90%: {np.quantile(best, [0.1, 0.5, 0.9]).round(2)}  above par {np.mean(best > 0):.0%}  first place {win(best):.0%}, against rivals with 4 agents each {np.mean([(strong < x).mean() for x in best]):.0%}")
     print(f"one agent   score 10/50/90%: {np.quantile(single, [0.1, 0.5, 0.9]).round(2)}  above par {np.mean(single > 0):.0%}  first place {win(single):.0%}")
     print(f"liquidated agents {liquidated.sum()}, always flat at the end {flat.all()}, fewest orders {orders.min()}")

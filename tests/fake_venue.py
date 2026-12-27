@@ -23,6 +23,8 @@ class FakeVenue:
         self.orders = defaultdict(dict)  # agent -> client_order_id -> (body, answer)
         self.used = defaultdict(list)  # (agent, symbol, side) -> [(time, quantity)]
         self.liquidated = set()
+        self.unquoted = set()  # books that accept orders and fill nothing
+        self.refuse_next = 0  # refuse this many forex orders for a crossed triangle
         self.working = {}  # agent -> forex orders reported as still open
         self.fail_next = 0  # answer this many requests 503, after doing the work
         self.lock = threading.Lock()
@@ -114,6 +116,9 @@ class FakeVenue:
         if body["asset_class"] == "fx":
             if phase(self.now) == "closed":
                 return 422, {"code": "order_refused", "message": "", "details": {"reason": "session_closed"}}
+            if self.refuse_next:
+                self.refuse_next -= 1
+                return 422, {"code": "order_refused", "message": "", "details": {"reason": "triangular_arb"}}
             sign = 1 if body["side"] == "buy" else -1
             price = self.price * (1 + sign * self.half_spread)
             held = account["held"][body["symbol"]]
@@ -131,7 +136,7 @@ class FakeVenue:
                 gross = sum(abs(q) for q in account["held"].values()) * price
                 if (gross + quantity * price) * 0.05 > self.equity(key):
                     return 422, {"code": "order_refused", "message": "", "details": {"reason": "buying_power"}}
-            filled = min(quantity, room)
+            filled = 0.0 if body["symbol"] in self.unquoted else min(quantity, room)
             if not reducing:
                 use.append((self.now, filled))
             account["held"][body["symbol"]] += sign * filled

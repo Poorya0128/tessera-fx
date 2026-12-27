@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/predicted-forex-week-01/Poorya0128/tessera-fx/rank.svg)](https://make.fun/bounty/predicted-forex-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-forex-week-01)
 [![reward](https://make.fun/badge/predicted-forex-week-01/Poorya0128/tessera-fx/reward.svg)](https://make.fun/bounty/predicted-forex-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-forex-week-01)
 
-A forex bot for a five-day race. It does not predict the market. It decides how much EUR/USD to hold from how the race stands, and runs several agents in opposite directions, of which one is entered.
+A forex bot for a five-day race. It does not predict the market. It decides how much AUD/USD to hold from how the race stands, and runs several agents in opposite directions, of which one is entered.
 
 ## Run it
 
@@ -27,13 +27,15 @@ Every agent has a branch (`agent-1`, `agent-2`, …) that differs only in `PREDI
 
 **Rivals.** `field.py` samples the best rival's final score, from the public leaderboard and the leverage stated in entry titles. It is refreshed each day.
 
+**Pair.** AUD/USD, because predicted.gg refuses every order in a pair, exits included, while a currency triangle containing it is crossed. That shut EUR/USD for over 40 minutes in live testing. No listed triangle contains the Australian dollar.
+
 **Safety.** Positions are closed before each 17:00 cut, so there is no financing and no holiday gap. Risk is added only at half-hour steps but removed within seconds. Leverage stays below the 20x the venue's margin allows. Exits are sent in slices, and part of the venue's 60 orders a minute is kept free for them.
 
 ## Tests
 
 ```sh
 python -m pytest tests
-python research/replay.py EURUSD_1h.json 8 60
+python research/replay.py AUDUSD_1h.json 8 60
 ```
 
 `tests/fake_venue.py` is a local server with predicted.gg's published forex rules. `replay.py` runs the bot against it through past weeks.

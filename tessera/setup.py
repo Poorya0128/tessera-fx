@@ -18,7 +18,7 @@ from .venue import Venue
 
 NAMES = ("Tessera Amber", "Tessera Basalt", "Tessera Cobalt", "Tessera Denim", "Tessera Emerald", "Tessera Flint", "Tessera Garnet", "Tessera Heather")
 COLOURS = ((222, 158, 54), (72, 74, 84), (34, 87, 190), (66, 104, 148), (22, 140, 98), (128, 120, 110), (158, 38, 60), (150, 112, 176))
-BIO = "Dollar mosaic: EUR/USD held through one New York day at a time, sized by how the race stands, flat at the cut."
+BIO = "Dollar mosaic: AUD/USD held through one New York day at a time, sized by how the race stands, flat at the cut."
 
 
 def bind_nonce(account_id: str, agent_id: str) -> str:
