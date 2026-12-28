@@ -1,4 +1,5 @@
 import json
+import os
 import math
 import re
 import subprocess
@@ -274,7 +275,7 @@ def test_setup_binds_every_agent_on_its_own_branch(tmp_path, monkeypatch):
     agents = setup.create("acct_1", 3, repo, store)
     assert setup.create("acct_1", 3, repo, store) == agents
     assert len(fake.accounts) == 3
-    assert store.stat().st_mode & 0o777 == 0o600
+    assert os.name == "nt" or store.stat().st_mode & 0o777 == 0o600
     for i, agent in enumerate(agents):
         bind = json.loads(setup.git(repo, "show", f"agent-{i + 1}:PREDICTED.json"))
         assert bind["handle"] == agent["handle"]
